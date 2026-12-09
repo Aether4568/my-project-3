@@ -1,0 +1,68 @@
+<article class="equipment-card">
+  <div class="eq-card-media">
+    <a href="{% url 'marketplace:equipment_detail' slug=eq.slug %}">
+      {% if eq.primary_image %}
+        <img src="{{ eq.primary_image.image.url }}" alt="{{ eq.name }}">
+      {% else %}
+        <div style="width:100%;height:100%;display:grid;place-items:center;color:var(--text-muted);font-size:0.85rem;">No Photo</div>
+      {% endif %}
+    </a>
+    <div class="eq-card-badges">
+      <span class="badge badge-{{ eq.availability_status }}">{{ eq.get_availability_status_display }}</span>
+      {% if eq.is_demo_data %}
+        <span class="badge badge-demo">Demo Listing</span>
+      {% endif %}
+    </div>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'marketplace:toggle_favourite' pk=eq.pk %}" class="js-fav-form">
+        {% csrf_token %}
+        <button type="submit" class="fav-float-btn {% if eq.id in favourite_ids %}active{% endif %}" aria-label="Toggle favourite">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="{% if eq.id in favourite_ids %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="eq-card-body">
+    <div class="eq-card-category">{{ eq.category.name }}{% if eq.subcategory %} · {{ eq.subcategory.name }}{% endif %}</div>
+    <h3 class="eq-card-title">
+      <a href="{% url 'marketplace:equipment_detail' slug=eq.slug %}">{{ eq.name }}</a>
+    </h3>
+    <div class="eq-card-meta">
+      <span>Provider: <strong>{{ eq.owner.display_name }}</strong></span>
+      {% if eq.location %}
+        <span>
+          {{ eq.location.short_location }}
+          {% if eq.distance_km is not None %} · <strong>{{ eq.distance_km }} km away</strong>{% endif %}
+        </span>
+      {% endif %}
+      <span>Condition: {{ eq.get_condition_display }} · Qty: {{ eq.quantity_available }}/{{ eq.quantity_total }}</span>
+    </div>
+
+    <div class="eq-card-pricing">
+      <div>
+        <span class="price-main">₹{{ eq.pricing.daily_price }}</span>
+        <span class="price-unit">/ day</span>
+        <div style="font-size:0.76rem;color:var(--text-muted);">
+          {% if eq.pricing.weekly_price %}₹{{ eq.pricing.weekly_price }}/wk{% endif %}
+          {% if eq.pricing.monthly_price %} · ₹{{ eq.pricing.monthly_price }}/mo{% endif %}
+          · Deposit ₹{{ eq.pricing.security_deposit }}
+        </div>
+      </div>
+      <span class="rating-pill">
+        {% if eq.review_count > 0 %}★ {{ eq.average_rating }} ({{ eq.review_count }}){% else %}New{% endif %}
+      </span>
+    </div>
+  </div>
+
+  <div class="eq-card-footer">
+    <a href="{% url 'marketplace:equipment_detail' slug=eq.slug %}" class="btn btn-secondary btn-sm">Details</a>
+    {% if eq.is_bookable %}
+      <a href="{% url 'rentals:request_booking' slug=eq.slug %}" class="btn btn-primary btn-sm">Request Rent</a>
+    {% else %}
+      <a href="{% url 'marketplace:equipment_detail' slug=eq.slug %}" class="btn btn-secondary btn-sm">View Status</a>
+    {% endif %}
+  </div>
+</article>

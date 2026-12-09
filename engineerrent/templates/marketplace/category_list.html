@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Engineering Categories — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Engineering Equipment Categories</h1>
+    <p>Explore components, instruments, and toolkits organized by engineering discipline.</p>
+  </div>
+</div>
+
+<div class="container" style="display:grid;gap:1.5rem;">
+  {% for cat in categories %}
+    <section class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <div style="display:flex;align-items:center;gap:0.85rem;">
+          <div class="category-icon-wrap">{% include 'includes/category_icon.html' with icon=cat.icon %}</div>
+          <div>
+            <h2 style="margin:0;font-size:1.3rem;">{{ cat.name }}</h2>
+            <p style="margin:0.2rem 0 0;color:var(--text-muted);font-size:0.9rem;">{{ cat.description }}</p>
+          </div>
+        </div>
+        <a href="{% url 'marketplace:category_detail' slug=cat.slug %}" class="btn btn-primary btn-sm">
+          Browse {{ cat.listing_count }} Listing(s) &rarr;
+        </a>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+        {% for sub in cat.subcategories.all %}
+          {% if sub.is_active %}
+            <a href="{% url 'marketplace:category_detail' slug=cat.slug %}?subcategory={{ sub.slug }}" class="tab-pill" style="font-size:0.8rem;padding:0.32rem 0.7rem;">
+              {% if sub.group_label %}<span style="opacity:0.7;">{{ sub.group_label }}:</span> {% endif %}{{ sub.name }}
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}

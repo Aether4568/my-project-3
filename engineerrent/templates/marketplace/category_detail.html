@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ category.name }} Rentals — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h1>{{ category.name }}</h1>
+        <p>{{ category.description }}</p>
+      </div>
+      <a href="{% url 'marketplace:marketplace_list' %}?category={{ category.slug }}" class="btn btn-secondary">Advanced Filters</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tab-bar">
+    <a href="{% url 'marketplace:category_detail' slug=category.slug %}" class="tab-pill {% if not filters.subcategory %}active{% endif %}">All ({{ total_results }})</a>
+    {% for sub in subcategories %}
+      <a href="?subcategory={{ sub.slug }}" class="tab-pill {% if filters.subcategory == sub.slug %}active{% endif %}">
+        {{ sub.name }} ({{ sub.listing_count }})
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="equipment-grid">
+      {% for eq in page_obj %}
+        {% include 'includes/equipment_card.html' with eq=eq %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No listings in this subcategory yet</h3>
+      <p>Try viewing all items in {{ category.name }} or explore other departments.</p>
+      <a href="{% url 'marketplace:category_detail' slug=category.slug %}" class="btn btn-primary">Show All {{ category.name }}</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

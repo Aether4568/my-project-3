@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Account — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="container auth-wrapper wide">
+  <div class="panel">
+    <h1 style="margin:0 0 0.35rem;">Create Your EngineerRent Account</h1>
+    <p style="margin:0 0 1.4rem;color:var(--text-muted);">
+      Join as a student to rent equipment nearby, or register as an equipment owner, lab, or shop.
+    </p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="form-group">
+        <label>Select Account Role</label>
+        <div class="role-choice-grid">
+          {% for radio in form.role %}
+            <label class="role-choice-card" data-role="{{ radio.data.value }}">
+              {{ radio.tag }}
+              <div>
+                <strong>{{ radio.choice_label }}</strong>
+              </div>
+            </label>
+          {% endfor %}
+        </div>
+        {% if form.role.errors %}<ul class="form-errors">{{ form.role.errors }}</ul>{% endif %}
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="{{ form.username.id_for_label }}">Username *</label>
+          {{ form.username }}
+          {% if form.username.errors %}<ul class="form-errors">{{ form.username.errors }}</ul>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.email.id_for_label }}">Email Address *</label>
+          {{ form.email }}
+          {% if form.email.errors %}<ul class="form-errors">{{ form.email.errors }}</ul>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.first_name.id_for_label }}">First Name *</label>
+          {{ form.first_name }}
+          {% if form.first_name.errors %}<ul class="form-errors">{{ form.first_name.errors }}</ul>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.last_name.id_for_label }}">Last Name</label>
+          {{ form.last_name }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.phone.id_for_label }}">Phone Number</label>
+          {{ form.phone }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.college_name.id_for_label }}">College / Institution</label>
+          {{ form.college_name }}
+        </div>
+      </div>
+
+      <div id="register-student-fields" class="form-grid">
+        <div class="form-group full-width">
+          <label for="{{ form.department.id_for_label }}">Engineering Department</label>
+          {{ form.department }}
+        </div>
+      </div>
+
+      <div id="register-owner-fields" style="display:none;background:var(--bg-page);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;">
+        <h3 style="margin:0 0 0.75rem;font-size:1rem;">Provider / Shop Details</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="{{ form.owner_type.id_for_label }}">Provider Type</label>
+            {{ form.owner_type }}
+          </div>
+          <div class="form-group">
+            <label for="{{ form.business_or_display_name.id_for_label }}">Shop / Lab / Display Name</label>
+            {{ form.business_or_display_name }}
+          </div>
+          <div class="form-group full-width">
+            <label for="{{ form.public_pickup_location.id_for_label }}">Public Pickup Location</label>
+            {{ form.public_pickup_location }}
+            <span class="form-help">Specify a public campus gate, workshop, or shop counter (never a private home address).</span>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin:0.75rem 0 0.65rem;font-size:1rem;">Your Hyperlocal Area</h3>
+      <div class="form-grid" style="margin-bottom:0.5rem;">
+        <div class="form-group">
+          <label for="preset-state">Quick Select State</label>
+          <select id="preset-state"><option value="">Choose preset state...</option></select>
+        </div>
+        <div class="form-group">
+          <label for="preset-city">Quick Select City</label>
+          <select id="preset-city"><option value="">Choose city...</option></select>
+        </div>
+        <div class="form-group full-width">
+          <label for="preset-locality">Quick Select Locality &amp; PIN</label>
+          <select id="preset-locality"><option value="">Choose locality...</option></select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="{{ form.state.id_for_label }}">State</label>
+          {{ form.state }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.district.id_for_label }}">District</label>
+          {{ form.district }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.city.id_for_label }}">City</label>
+          {{ form.city }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.locality.id_for_label }}">Locality</label>
+          {{ form.locality }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.pin_code.id_for_label }}">PIN Code</label>
+          {{ form.pin_code }}
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="{{ form.password1.id_for_label }}">Password *</label>
+          {{ form.password1 }}
+          {% if form.password1.errors %}<ul class="form-errors">{{ form.password1.errors }}</ul>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.password2.id_for_label }}">Confirm Password *</label>
+          {{ form.password2 }}
+          {% if form.password2.errors %}<ul class="form-errors">{{ form.password2.errors }}</ul>{% endif %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:0.5rem;">Create Account</button>
+    </form>
+
+    <p style="text-align:center;margin:1.25rem 0 0;color:var(--text-muted);font-size:0.9rem;">
+      Already have an account? <a href="{% url 'accounts:login' %}">Log in here</a>
+    </p>
+  </div>
+</div>
+{{ location_hierarchy|json_script:"location-hierarchy-data" }}
+{% endblock %}

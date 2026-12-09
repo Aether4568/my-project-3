@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}About EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>About EngineerRent</h1>
+    <p>Rent Smart. Build More. Spend Less.</p>
+  </div>
+</div>
+
+<div class="container" style="max-width:900px;display:grid;gap:1.5rem;">
+  <div class="panel">
+    <h2 style="margin-top:0;">Why We Built EngineerRent</h2>
+    <p>
+      Engineering students frequently need specialized equipment — oscilloscopes, total stations, logic analyzers, 3D printers, Arduino/ESP32 kits, and surveying tripods — for a 3-day hackathon, a semester lab, or a final-year capstone project. Buying every tool outright is expensive and leaves hardware idle once the project ends.
+    </p>
+    <p style="margin-bottom:0;">
+      EngineerRent connects four communities on one hyperlocal platform: student-to-student rentals, local rental shops, college laboratories/workshops, and individual equipment owners.
+    </p>
+  </div>
+  <div class="steps-grid">
+    <div class="step-card">
+      <h3>Hyperlocal Pickup</h3>
+      <p style="color:var(--text-muted);margin:0;">Filter by state, city, locality, PIN code, or optional browser distance — using public campus gates and shop counters only.</p>
+    </div>
+    <div class="step-card">
+      <h3>Transparent Deposits</h3>
+      <p style="color:var(--text-muted);margin:0;">Daily, weekly, and monthly rates plus refundable security deposits are calculated clearly before you book.</p>
+    </div>
+    <div class="step-card">
+      <h3>Verified Community</h3>
+      <p style="color:var(--text-muted);margin:0;">Admin listing moderation, conflict-free inventory checks, and verified post-rental reviews keep rentals reliable.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

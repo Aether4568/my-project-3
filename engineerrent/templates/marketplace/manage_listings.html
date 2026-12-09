@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Equipment Listings — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>Manage My Equipment Listings</h1>
+      <p>Update availability, edit pricing, or monitor admin approval status.</p>
+    </div>
+    <a href="{% url 'marketplace:add_equipment' %}" class="btn btn-primary">+ Add New Equipment</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tab-bar">
+    <a href="{% url 'marketplace:manage_listings' %}" class="tab-pill {% if not status_filter %}active{% endif %}">All Listings</a>
+    <a href="?status=approved" class="tab-pill {% if status_filter == 'approved' %}active{% endif %}">Approved</a>
+    <a href="?status=pending" class="tab-pill {% if status_filter == 'pending' %}active{% endif %}">Pending Approval</a>
+    <a href="?status=rejected" class="tab-pill {% if status_filter == 'rejected' %}active{% endif %}">Rejected</a>
+  </div>
+
+  {% if listings %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Equipment</th>
+            <th>Category</th>
+            <th>Pricing</th>
+            <th>Qty</th>
+            <th>Approval</th>
+            <th>Availability</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for eq in listings %}
+            <tr>
+              <td>
+                <strong><a href="{% url 'marketplace:equipment_detail' slug=eq.slug %}">{{ eq.name }}</a></strong>
+                <div style="font-size:0.8rem;color:var(--text-muted);">{{ eq.location.short_location }}</div>
+                {% if eq.rejection_reason %}
+                  <div style="font-size:0.78rem;color:var(--danger);">Rejected: {{ eq.rejection_reason }}</div>
+                {% endif %}
+              </td>
+              <td>{{ eq.category.name }}</td>
+              <td>
+                <strong>₹{{ eq.pricing.daily_price }}/day</strong>
+                <div style="font-size:0.78rem;color:var(--text-muted);">Deposit ₹{{ eq.pricing.security_deposit }}</div>
+              </td>
+              <td>{{ eq.quantity_available }}/{{ eq.quantity_total }}</td>
+              <td><span class="badge badge-{{ eq.approval_status }}">{{ eq.get_approval_status_display }}</span></td>
+              <td>
+                <form method="post" action="{% url 'marketplace:toggle_listing_status' pk=eq.pk %}" style="display:flex;gap:0.35rem;align-items:center;">
+                  {% csrf_token %}
+                  <select name="availability_status" style="padding:0.35rem;border:1px solid var(--border-strong);border-radius:4px;font-size:0.82rem;">
+                    {% for val, label in availability_choices %}
+                      <option value="{{ val }}" {% if eq.availability_status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-secondary btn-sm">Set</button>
+                </form>
+              </td>
+              <td>
+                <a href="{% url 'marketplace:edit_equipment' pk=eq.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No equipment listings yet</h3>
+      <p>Share idle tools, development boards, or instruments with engineering students nearby.</p>
+      <a href="{% url 'marketplace:add_equipment' %}" class="btn btn-primary">+ Add Your First Equipment</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

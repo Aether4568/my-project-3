@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile &amp; Settings — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>User Profile &amp; Settings</h1>
+      <p>Manage your account, academic details, location preferences, and provider profile.</p>
+    </div>
+    {% if user.is_owner %}
+      <a href="{% url 'accounts:owner_public_profile' username=user.username %}" class="btn btn-secondary">View Public Storefront</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="container" style="max-width:860px;">
+  {% if not user.is_owner and not user.is_platform_admin %}
+    <div class="panel" style="margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;background:var(--primary-soft);border-color:var(--primary-border);">
+      <div>
+        <strong style="display:block;">Want to rent out your own spare engineering tools?</strong>
+        <span style="font-size:0.9rem;color:var(--text-secondary);">Activate an Owner Profile to list Arduino kits, meters, or lab tools.</span>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="become_owner">
+        <button type="submit" class="btn btn-primary">Activate Owner Profile</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="panel">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="update_profile">
+
+    <h2 style="margin-top:0;font-size:1.2rem;">Account Information</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>First Name</label>
+        {{ account_form.first_name }}
+        {% if account_form.first_name.errors %}<ul class="form-errors">{{ account_form.first_name.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Last Name</label>
+        {{ account_form.last_name }}
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        {{ account_form.email }}
+        {% if account_form.email.errors %}<ul class="form-errors">{{ account_form.email.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        {{ account_form.phone }}
+      </div>
+    </div>
+
+    <h2 style="margin:1.4rem 0 0.8rem;font-size:1.2rem;border-top:1px solid var(--border-color);padding-top:1.2rem;">Academic &amp; Location Details</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>College / University</label>
+        {{ profile_form.college_name }}
+      </div>
+      <div class="form-group">
+        <label>Department</label>
+        {{ profile_form.department }}
+      </div>
+      <div class="form-group">
+        <label>Student ID</label>
+        {{ profile_form.student_id_number }}
+      </div>
+      <div class="form-group">
+        <label>Year of Study</label>
+        {{ profile_form.year_of_study }}
+      </div>
+      <div class="form-group full-width">
+        <label>Bio</label>
+        {{ profile_form.bio }}
+      </div>
+      <div class="form-group">
+        <label>Avatar Photo</label>
+        {{ profile_form.avatar }}
+        {% if profile_form.avatar.errors %}<ul class="form-errors">{{ profile_form.avatar.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>State</label>
+        {{ profile_form.state }}
+      </div>
+      <div class="form-group">
+        <label>District</label>
+        {{ profile_form.district }}
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        {{ profile_form.city }}
+      </div>
+      <div class="form-group">
+        <label>Locality</label>
+        {{ profile_form.locality }}
+      </div>
+      <div class="form-group">
+        <label>PIN Code</label>
+        {{ profile_form.pin_code }}
+      </div>
+    </div>
+
+    {% if owner_form %}
+      <h2 style="margin:1.4rem 0 0.8rem;font-size:1.2rem;border-top:1px solid var(--border-color);padding-top:1.2rem;">Owner / Shop Storefront Profile</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Provider Type</label>
+          {{ owner_form.owner_type }}
+        </div>
+        <div class="form-group">
+          <label>Display / Shop Name</label>
+          {{ owner_form.business_or_display_name }}
+        </div>
+        <div class="form-group">
+          <label>College / Institution</label>
+          {{ owner_form.college_or_institution }}
+        </div>
+        <div class="form-group">
+          <label>Public Contact Phone</label>
+          {{ owner_form.public_contact_phone }}
+        </div>
+        <div class="form-group full-width">
+          <label>Public Pickup Location (Never private home address)</label>
+          {{ owner_form.public_pickup_location }}
+        </div>
+        <div class="form-group full-width">
+          <label>Provider Description</label>
+          {{ owner_form.description }}
+        </div>
+        <div class="form-group">
+          <label>State</label>
+          {{ owner_form.state }}
+        </div>
+        <div class="form-group">
+          <label>District</label>
+          {{ owner_form.district }}
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          {{ owner_form.city }}
+        </div>
+        <div class="form-group">
+          <label>Locality</label>
+          {{ owner_form.locality }}
+        </div>
+        <div class="form-group">
+          <label>PIN Code</label>
+          {{ owner_form.pin_code }}
+        </div>
+        <div class="form-group">
+          <label>Latitude (Optional)</label>
+          {{ owner_form.latitude }}
+        </div>
+        <div class="form-group">
+          <label>Longitude (Optional)</label>
+          {{ owner_form.longitude }}
+        </div>
+      </div>
+    {% endif %}
+
+    <div style="margin-top:1.25rem;">
+      <button type="submit" class="btn btn-primary btn-lg">Save Profile Changes</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

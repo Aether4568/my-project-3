@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if mode == 'edit' %}Edit {{ equipment.name }}{% else %}Add Equipment Listing{% endif %} — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>{% if mode == 'edit' %}Edit Equipment Listing{% else %}Add New Equipment{% endif %}</h1>
+      <p>Provide accurate technical details, rental pricing, refundable deposit, and a public pickup location.</p>
+    </div>
+    <a href="{% url 'marketplace:manage_listings' %}" class="btn btn-secondary">Back to My Listings</a>
+  </div>
+</div>
+
+<div class="container" style="max-width:900px;">
+  <form method="post" enctype="multipart/form-data" class="panel">
+    {% csrf_token %}
+
+    <h2 style="margin-top:0;font-size:1.2rem;">1. Equipment Details</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="id_category">Engineering Category *</label>
+        <select name="category" id="id_category" data-subcategory-target="id_subcategory" required>
+          <option value="">Select category...</option>
+          {% for opt in eq_form.fields.category.queryset %}
+            <option value="{{ opt.id }}" {% if eq_form.category.value|stringformat:"s" == opt.id|stringformat:"s" %}selected{% endif %}>{{ opt.name }}</option>
+          {% endfor %}
+        </select>
+        {% if eq_form.category.errors %}<ul class="form-errors">{{ eq_form.category.errors }}</ul>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_subcategory">Subcategory</label>
+        {{ eq_form.subcategory }}
+        {% if eq_form.subcategory.errors %}<ul class="form-errors">{{ eq_form.subcategory.errors }}</ul>{% endif %}
+      </div>
+
+      <div class="form-group full-width">
+        <label for="{{ eq_form.name.id_for_label }}">Equipment / Product Name *</label>
+        {{ eq_form.name }}
+        {% if eq_form.name.errors %}<ul class="form-errors">{{ eq_form.name.errors }}</ul>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ eq_form.product_type.id_for_label }}">Product Type</label>
+        {{ eq_form.product_type }}
+      </div>
+      <div class="form-group">
+        <label for="{{ eq_form.brand.id_for_label }}">Brand</label>
+        {{ eq_form.brand }}
+      </div>
+      <div class="form-group">
+        <label for="{{ eq_form.model_number.id_for_label }}">Model Number</label>
+        {{ eq_form.model_number }}
+      </div>
+      <div class="form-group">
+        <label for="{{ eq_form.condition.id_for_label }}">Condition *</label>
+        {{ eq_form.condition }}
+      </div>
+      <div class="form-group">
+        <label for="{{ eq_form.quantity_total.id_for_label }}">Quantity Available *</label>
+        {{ eq_form.quantity_total }}
+      </div>
+      <div class="form-group">
+        <label for="{{ eq_form.availability_status.id_for_label }}">Availability Status *</label>
+        {{ eq_form.availability_status }}
+      </div>
+      <div class="form-group full-width">
+        <label for="{{ eq_form.description.id_for_label }}">Description *</label>
+        {{ eq_form.description }}
+        {% if eq_form.description.errors %}<ul class="form-errors">{{ eq_form.description.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group full-width">
+        <label for="{{ eq_form.specifications.id_for_label }}">Technical Specifications &amp; Included Accessories</label>
+        {{ eq_form.specifications }}
+      </div>
+    </div>
+
+    <h2 style="margin:1.5rem 0 0.85rem;font-size:1.2rem;border-top:1px solid var(--border-color);padding-top:1.25rem;">2. Rental Pricing &amp; Deposit</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Daily Rental Price (₹) *</label>
+        {{ pricing_form.daily_price }}
+        {% if pricing_form.daily_price.errors %}<ul class="form-errors">{{ pricing_form.daily_price.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Weekly Rental Price (₹)</label>
+        {{ pricing_form.weekly_price }}
+        {% if pricing_form.weekly_price.errors %}<ul class="form-errors">{{ pricing_form.weekly_price.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Monthly Rental Price (₹)</label>
+        {{ pricing_form.monthly_price }}
+        {% if pricing_form.monthly_price.errors %}<ul class="form-errors">{{ pricing_form.monthly_price.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>Refundable Security Deposit (₹) *</label>
+        {{ pricing_form.security_deposit }}
+      </div>
+      <div class="form-group">
+        <label>Minimum Rental Days *</label>
+        {{ pricing_form.minimum_rental_days }}
+      </div>
+      <div class="form-group">
+        <label>Late Fee per Day (₹)</label>
+        {{ pricing_form.late_fee_per_day }}
+      </div>
+    </div>
+
+    <h2 style="margin:1.5rem 0 0.85rem;font-size:1.2rem;border-top:1px solid var(--border-color);padding-top:1.25rem;">3. Public Pickup Location</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="preset-state">Quick Select State</label>
+        <select id="preset-state"><option value="">Choose preset state...</option></select>
+      </div>
+      <div class="form-group">
+        <label for="preset-city">Quick Select City</label>
+        <select id="preset-city"><option value="">Choose city...</option></select>
+      </div>
+      <div class="form-group full-width">
+        <label for="preset-locality">Quick Select Locality &amp; PIN</label>
+        <select id="preset-locality"><option value="">Choose locality...</option></select>
+      </div>
+
+      <div class="form-group">
+        <label>State *</label>
+        {{ loc_form.state }}
+        {% if loc_form.state.errors %}<ul class="form-errors">{{ loc_form.state.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>District *</label>
+        {{ loc_form.district }}
+      </div>
+      <div class="form-group">
+        <label>City *</label>
+        {{ loc_form.city }}
+      </div>
+      <div class="form-group">
+        <label>Locality *</label>
+        {{ loc_form.locality }}
+      </div>
+      <div class="form-group">
+        <label>PIN Code *</label>
+        {{ loc_form.pin_code }}
+      </div>
+      <div class="form-group">
+        <label>Nearby Landmark</label>
+        {{ loc_form.landmark }}
+      </div>
+      <div class="form-group full-width">
+        <label>Public Pickup Location *</label>
+        {{ loc_form.public_pickup_location }}
+        <span class="form-help">Enter a public campus gate, department lab, or rental shop counter. Never expose private residential addresses.</span>
+      </div>
+      <div class="form-group">
+        <label>Latitude (Optional)</label>
+        {{ loc_form.latitude }}
+      </div>
+      <div class="form-group">
+        <label>Longitude (Optional)</label>
+        {{ loc_form.longitude }}
+      </div>
+    </div>
+
+    <h2 style="margin:1.5rem 0 0.85rem;font-size:1.2rem;border-top:1px solid var(--border-color);padding-top:1.25rem;">4. Equipment Photographs</h2>
+    {% if mode == 'edit' and equipment.images.exists %}
+      <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        {% for img in equipment.images.all %}
+          <div style="border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:0.5rem;width:150px;background:var(--bg-page);">
+            <img src="{{ img.image.url }}" alt="{{ equipment.name }}" style="width:100%;height:95px;object-fit:cover;border-radius:4px;">
+            <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.78rem;margin-top:0.4rem;">
+              <input type="radio" name="primary_image_id" value="{{ img.id }}" {% if img.is_primary %}checked{% endif %}>
+              Primary Photo
+            </label>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label for="id_images">{% if mode == 'edit' %}Upload Additional Photos (Optional){% else %}Upload Equipment Photos *{% endif %}</label>
+      <input id="id_images" type="file" name="images" accept=".jpg,.jpeg,.png,.webp" multiple {% if mode == 'add' %}required{% endif %}>
+      <span class="form-help">Accepted: JPG, PNG, WEBP (Max 5 MB per file, up to 6 photos).</span>
+    </div>
+
+    <div style="margin-top:1.35rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <button type="submit" class="btn btn-primary btn-lg">
+        {% if mode == 'edit' %}Save Equipment Changes{% else %}Publish Equipment Listing{% endif %}
+      </button>
+      <a href="{% url 'marketplace:manage_listings' %}" class="btn btn-secondary btn-lg">Cancel</a>
+    </div>
+  </form>
+</div>
+{{ location_hierarchy|json_script:"location-hierarchy-data" }}
+{% endblock %}

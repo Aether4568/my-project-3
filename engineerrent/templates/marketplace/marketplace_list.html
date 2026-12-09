@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Engineering Equipment — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Explore Engineering Equipment</h1>
+    <p>Search tools, microcontrollers, lab instruments, and project kits available near you.</p>
+  </div>
+</div>
+
+<div class="container marketplace-layout">
+  <aside class="filter-sidebar">
+    <h3>Search &amp; Filters</h3>
+    <form method="get" action="{% url 'marketplace:marketplace_list' %}">
+      <input type="hidden" id="filter-lat" name="lat" value="{{ filters.lat }}">
+      <input type="hidden" id="filter-lng" name="lng" value="{{ filters.lng }}">
+
+      <div class="form-group">
+        <label for="f-q">Keyword / Brand / Model</label>
+        <input id="f-q" type="text" name="q" value="{{ filters.q }}" placeholder="Arduino, multimeter, caliper...">
+      </div>
+
+      <div class="form-group">
+        <label for="f-cat">Engineering Department</label>
+        <select id="f-cat" name="category">
+          <option value="">All Departments</option>
+          {% for cat in categories %}
+            <option value="{{ cat.slug }}" {% if filters.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="f-sub">Subcategory</label>
+        <select id="f-sub" name="subcategory">
+          <option value="">All Subcategories</option>
+          {% for sub in subcategories %}
+            <option value="{{ sub.slug }}" {% if filters.subcategory == sub.slug %}selected{% endif %}>{{ sub.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Price Range (₹)</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;">
+          <input type="number" name="min_price" value="{{ filters.min_price }}" placeholder="Min" min="0">
+          <input type="number" name="max_price" value="{{ filters.max_price }}" placeholder="Max" min="0">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="f-duration">Rental Tier</label>
+        <select id="f-duration" name="duration">
+          <option value="">Any Duration</option>
+          <option value="daily" {% if filters.duration == 'daily' %}selected{% endif %}>Daily Rate</option>
+          <option value="weekly" {% if filters.duration == 'weekly' %}selected{% endif %}>Weekly Rate</option>
+          <option value="monthly" {% if filters.duration == 'monthly' %}selected{% endif %}>Monthly Rate</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="f-cond">Condition</label>
+        <select id="f-cond" name="condition">
+          <option value="">Any Condition</option>
+          {% for val, label in condition_choices %}
+            <option value="{{ val }}" {% if filters.condition == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="f-avail">Availability</label>
+        <select id="f-avail" name="availability">
+          <option value="">All Statuses</option>
+          {% for val, label in availability_choices %}
+            <option value="{{ val }}" {% if filters.availability == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border-color);margin:1rem 0;">
+
+      <div class="form-group">
+        <label for="f-state">State</label>
+        <input id="f-state" type="text" name="state" value="{{ filters.state }}" placeholder="e.g., Karnataka">
+      </div>
+      <div class="form-group">
+        <label for="f-city">City</label>
+        <input id="f-city" type="text" name="city" value="{{ filters.city }}" placeholder="e.g., Bengaluru">
+      </div>
+      <div class="form-group">
+        <label for="f-pin">PIN Code</label>
+        <input id="f-pin" type="text" name="pin_code" value="{{ filters.pin_code }}" placeholder="e.g., 560034">
+      </div>
+      <div class="form-group">
+        <label for="f-dist">Within Distance</label>
+        <select id="f-dist" name="distance">
+          <option value="">Any Distance</option>
+          <option value="5" {% if filters.distance == '5' %}selected{% endif %}>Within 5 km</option>
+          <option value="10" {% if filters.distance == '10' %}selected{% endif %}>Within 10 km</option>
+          <option value="25" {% if filters.distance == '25' %}selected{% endif %}>Within 25 km</option>
+          <option value="50" {% if filters.distance == '50' %}selected{% endif %}>Within 50 km</option>
+          <option value="100" {% if filters.distance == '100' %}selected{% endif %}>Within 100 km</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="filter-sort">Sort Results</label>
+        <select id="filter-sort" name="sort">
+          <option value="recent" {% if filters.sort == 'recent' %}selected{% endif %}>Recently Added</option>
+          <option value="price_low" {% if filters.sort == 'price_low' %}selected{% endif %}>Lowest Price</option>
+          <option value="price_high" {% if filters.sort == 'price_high' %}selected{% endif %}>Highest Price</option>
+          <option value="nearest" {% if filters.sort == 'nearest' %}selected{% endif %}>Nearest Location</option>
+          <option value="highest_rated" {% if filters.sort == 'highest_rated' %}selected{% endif %}>Highest Rated</option>
+        </select>
+      </div>
+
+      <button type="button" id="use-geolocation-btn" class="btn btn-outline-primary btn-sm" style="width:100%;margin-bottom:0.5rem;">
+        Use My Browser Location
+      </button>
+      <div id="geolocation-status" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.65rem;"></div>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">Apply</button>
+        <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-secondary">Reset</a>
+      </div>
+    </form>
+  </aside>
+
+  <div>
+    <div class="results-toolbar">
+      <div>
+        <strong>{{ total_results }}</strong> equipment listing(s) found
+        {% if ref_label %}
+          <span style="color:var(--text-muted);font-size:0.86rem;"> · Distance calculated from <strong>{{ ref_label }}</strong></span>
+        {% endif %}
+      </div>
+      <a href="{% url 'marketplace:nearby_equipment' %}" class="btn btn-secondary btn-sm">View Map Search</a>
+    </div>
+
+    {% if page_obj.object_list %}
+      <div class="equipment-grid">
+        {% for eq in page_obj %}
+          {% include 'includes/equipment_card.html' with eq=eq %}
+        {% endfor %}
+      </div>
+
+      {% if page_obj.has_other_pages %}
+        <div class="pagination">
+          {% if page_obj.has_previous %}
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&category={{ filters.category }}&city={{ filters.city }}&sort={{ filters.sort }}">Previous</a>
+          {% endif %}
+          <span class="page-link active">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&category={{ filters.category }}&city={{ filters.city }}&sort={{ filters.sort }}">Next</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h3>No matching equipment found</h3>
+        <p>Try widening your distance radius, clearing filters, or searching another engineering category.</p>
+        <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-primary">Clear All Filters</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

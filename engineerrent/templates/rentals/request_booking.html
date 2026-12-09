@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Request Rental: {{ equipment.name }} — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Request Equipment Rental</h1>
+    <p>Complete your rental dates and offline pickup preferences for <strong>{{ equipment.name }}</strong>.</p>
+  </div>
+</div>
+
+<div class="container detail-layout">
+  <form method="post" id="rental-estimator" data-equipment-id="{{ equipment.id }}" class="panel">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="{{ form.start_date.id_for_label }}">Rental Start Date *</label>
+        {{ form.start_date }}
+        {% if form.start_date.errors %}<ul class="form-errors">{{ form.start_date.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.end_date.id_for_label }}">Return Date *</label>
+        {{ form.end_date }}
+        {% if form.end_date.errors %}<ul class="form-errors">{{ form.end_date.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.quantity.id_for_label }}">Quantity *</label>
+        {{ form.quantity }}
+        {% if form.quantity.errors %}<ul class="form-errors">{{ form.quantity.errors }}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.payment_method.id_for_label }}">Offline Payment Method *</label>
+        {{ form.payment_method }}
+      </div>
+      <div class="form-group full-width">
+        <label for="{{ form.project_purpose.id_for_label }}">Project / Lab Purpose</label>
+        {{ form.project_purpose }}
+      </div>
+      <div class="form-group full-width">
+        <label for="{{ form.pickup_notes.id_for_label }}">Notes for Equipment Owner</label>
+        {{ form.pickup_notes }}
+      </div>
+    </div>
+
+    <div id="estimator-output" class="estimate-box">
+      {% if estimate %}
+        <div><strong>Duration:</strong> {{ estimate.pricing_summary }}</div>
+        <div><strong>Rental Cost:</strong> ₹{{ estimate.rental_subtotal }}</div>
+        <div><strong>Refundable Security Deposit:</strong> ₹{{ estimate.security_deposit }}</div>
+        <div style="margin-top:0.35rem;font-size:1rem;"><strong>Total Payable on Pickup: ₹{{ estimate.total_payable_on_pickup }}</strong></div>
+      {% else %}
+        Select start and return dates to see the live rental cost and refundable deposit calculation.
+      {% endif %}
+    </div>
+
+    <div class="alert alert-info" style="font-size:0.85rem;">
+      <span>
+        <strong>Offline Payment Policy:</strong> No online payment is charged on this site. You settle rental fees and the refundable security deposit directly with the owner at the public pickup location after inspecting the equipment.
+      </span>
+    </div>
+
+    <button type="submit" id="booking-submit-btn" class="btn btn-primary btn-lg" style="width:100%;">
+      Submit Rental Request
+    </button>
+  </form>
+
+  <aside class="panel">
+    <h2 style="margin-top:0;font-size:1.2rem;">Equipment Summary</h2>
+    {% if equipment.primary_image %}
+      <img src="{{ equipment.primary_image.image.url }}" alt="{{ equipment.name }}" style="width:100%;height:180px;object-fit:cover;border-radius:var(--radius-sm);margin-bottom:0.85rem;">
+    {% endif %}
+    <h3 style="margin:0 0 0.35rem;">{{ equipment.name }}</h3>
+    <p style="margin:0 0 0.75rem;font-size:0.88rem;color:var(--text-muted);">
+      Provider: <strong>{{ equipment.owner.display_name }}</strong><br>
+      Pickup Point: {{ equipment.location.public_pickup_location }} ({{ equipment.location.short_location }})
+    </p>
+    <div style="border-top:1px solid var(--border-color);padding-top:0.75rem;font-size:0.9rem;">
+      <div><strong>Daily Rate:</strong> ₹{{ equipment.pricing.daily_price }}</div>
+      {% if equipment.pricing.weekly_price %}<div><strong>Weekly Rate:</strong> ₹{{ equipment.pricing.weekly_price }}</div>{% endif %}
+      {% if equipment.pricing.monthly_price %}<div><strong>Monthly Rate:</strong> ₹{{ equipment.pricing.monthly_price }}</div>{% endif %}
+      <div><strong>Security Deposit:</strong> ₹{{ equipment.pricing.security_deposit }} (Refundable)</div>
+      <div><strong>Min Rental:</strong> {{ equipment.pricing.minimum_rental_days }} day(s)</div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

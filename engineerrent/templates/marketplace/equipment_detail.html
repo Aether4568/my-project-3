@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ equipment.name }} — EngineerRent{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:1.75rem;">
+  <nav style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem;">
+    <a href="{% url 'marketplace:home' %}">Home</a> &rsaquo;
+    <a href="{% url 'marketplace:category_detail' slug=equipment.category.slug %}">{{ equipment.category.name }}</a> &rsaquo;
+    <span>{{ equipment.name }}</span>
+  </nav>
+
+  {% if equipment.approval_status != 'approved' %}
+    <div class="alert alert-warning">
+      <span>
+        <strong>Listing Status: {{ equipment.get_approval_status_display }}.</strong>
+        {% if equipment.rejection_reason %} Reason: {{ equipment.rejection_reason }}{% endif %}
+      </span>
+    </div>
+  {% endif %}
+
+  <div class="detail-layout">
+    <div>
+      <div class="gallery-main">
+        {% if equipment.primary_image %}
+          <img id="detail-main-image" src="{{ equipment.primary_image.image.url }}" alt="{{ equipment.name }}">
+        {% else %}
+          <div style="height:100%;display:grid;place-items:center;color:var(--text-muted);">No Photo Uploaded</div>
+        {% endif %}
+      </div>
+
+      {% if equipment.images.count > 1 %}
+        <div class="gallery-thumbs">
+          {% for img in equipment.images.all %}
+            <button type="button" class="gallery-thumb {% if img.id == equipment.primary_image.id %}active{% endif %}" data-full-src="{{ img.image.url }}">
+              <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:equipment.name }}">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="panel" style="margin-top:1.4rem;">
+        <h2 style="margin-top:0;font-size:1.25rem;">Equipment Overview &amp; Specifications</h2>
+        <p style="color:var(--text-secondary);white-space:pre-line;">{{ equipment.description }}</p>
+
+        {% if equipment.specifications %}
+          <h3 style="font-size:1rem;margin:1.2rem 0 0.45rem;">Technical Specifications</h3>
+          <p style="color:var(--text-secondary);white-space:pre-line;background:var(--bg-page);padding:0.9rem;border-radius:var(--radius-sm);border:1px solid var(--border-color);">{{ equipment.specifications }}</p>
+        {% endif %}
+
+        <div class="form-grid" style="margin-top:1rem;font-size:0.9rem;">
+          <div><strong>Brand:</strong> {{ equipment.brand|default:"Not specified" }}</div>
+          <div><strong>Model:</strong> {{ equipment.model_number|default:"Not specified" }}</div>
+          <div><strong>Product Type:</strong> {{ equipment.product_type|default:equipment.subcategory.name|default:"General" }}</div>
+          <div><strong>Condition:</strong> {{ equipment.get_condition_display }}</div>
+          <div><strong>Total Units:</strong> {{ equipment.quantity_total }}</div>
+          <div><strong>Currently Available:</strong> {{ equipment.quantity_available }}</div>
+        </div>
+      </div>
+
+      {% if equipment.location %}
+        <div class="panel" style="margin-top:1.4rem;">
+          <h2 style="margin-top:0;font-size:1.2rem;">Public Pickup Location</h2>
+          <p style="margin:0 0 0.5rem;color:var(--text-secondary);">
+            <strong>Pickup Point:</strong> {{ equipment.location.public_pickup_location }}
+            {% if equipment.location.landmark %} ({{ equipment.location.landmark }}){% endif %}
+          </p>
+          <p style="margin:0 0 0.9rem;font-size:0.88rem;color:var(--text-muted);">
+            {{ equipment.location.locality }}, {{ equipment.location.city }}, {{ equipment.location.district }}, {{ equipment.location.state }} — {{ equipment.location.pin_code }}
+          </p>
+          {% if equipment.location.latitude and equipment.location.longitude %}
+            <div id="detail-map" class="map-box" data-lat="{{ equipment.location.latitude }}" data-lng="{{ equipment.location.longitude }}" data-label="{{ equipment.location.public_pickup_location }}"></div>
+            <p style="font-size:0.78rem;color:var(--text-muted);margin:0.5rem 0 0;">
+              Map displays approximate public pickup area only. Private residential addresses are never shown.
+              <a href="https://www.openstreetmap.org/?mlat={{ equipment.location.latitude }}&mlon={{ equipment.location.longitude }}#map=15/{{ equipment.location.latitude }}/{{ equipment.location.longitude }}" target="_blank" rel="noopener">Open in OpenStreetMap</a>
+            </p>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="panel" style="margin-top:1.4rem;">
+        <h2 style="margin-top:0;font-size:1.2rem;">Verified Student Reviews ({{ equipment.review_count }})</h2>
+        {% if reviews %}
+          <div style="display:grid;gap:0.85rem;">
+            {% for rev in reviews %}
+              <div style="border-bottom:1px solid var(--border-color);padding-bottom:0.8rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong>{{ rev.title }}</strong>
+                  <span class="rating-pill">★ {{ rev.rating }}/5</span>
+                </div>
+                <p style="margin:0.35rem 0;color:var(--text-secondary);">{{ rev.comment }}</p>
+                <span style="font-size:0.8rem;color:var(--text-muted);">{{ rev.reviewer.display_name }} · {{ rev.created_at|date:"M d, Y" }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted);margin:0;">No reviews yet. Be the first student to rent and review this item!</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.45rem;">
+              <span class="badge badge-{{ equipment.availability_status }}">{{ equipment.get_availability_status_display }}</span>
+              {% if equipment.is_demo_data %}<span class="badge badge-demo">Demo Listing</span>{% endif %}
+            </div>
+            <h1 style="margin:0;font-size:1.5rem;line-height:1.25;">{{ equipment.name }}</h1>
+          </div>
+          <span class="rating-pill">
+            {% if equipment.review_count > 0 %}★ {{ equipment.average_rating }} ({{ equipment.review_count }}){% else %}New{% endif %}
+          </span>
+        </div>
+
+        <div class="pricing-tiers">
+          <div class="tier-box">
+            <strong>₹{{ equipment.pricing.daily_price }}</strong>
+            <span>Per Day</span>
+          </div>
+          <div class="tier-box">
+            <strong>{% if equipment.pricing.weekly_price %}₹{{ equipment.pricing.weekly_price }}{% else %}—{% endif %}</strong>
+            <span>Per Week</span>
+          </div>
+          <div class="tier-box">
+            <strong>{% if equipment.pricing.monthly_price %}₹{{ equipment.pricing.monthly_price }}{% else %}—{% endif %}</strong>
+            <span>Per Month</span>
+          </div>
+        </div>
+
+        <div style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:1rem;">
+          <div><strong>Refundable Security Deposit:</strong> ₹{{ equipment.pricing.security_deposit }}</div>
+          <div><strong>Minimum Rental:</strong> {{ equipment.pricing.minimum_rental_days }} day(s)</div>
+          <div><strong>Payment Mode:</strong> Cash / Offline UPI on Pickup</div>
+        </div>
+
+        {% if equipment.is_bookable and user != equipment.owner %}
+          <form method="get" action="{% url 'rentals:request_booking' slug=equipment.slug %}" id="rental-estimator" data-equipment-id="{{ equipment.id }}">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="est-start">Start Date</label>
+                <input id="est-start" type="date" name="start_date" required>
+              </div>
+              <div class="form-group">
+                <label for="est-end">Return Date</label>
+                <input id="est-end" type="date" name="end_date" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="est-qty">Quantity (Max {{ equipment.quantity_total }})</label>
+              <input id="est-qty" type="number" name="quantity" value="1" min="1" max="{{ equipment.quantity_total }}">
+            </div>
+
+            <div id="estimator-output" class="estimate-box">
+              Select rental start and return dates to calculate rental cost, security deposit, and date availability.
+            </div>
+
+            <button type="submit" id="booking-submit-btn" class="btn btn-primary btn-lg" style="width:100%;">
+              Proceed to Rental Request
+            </button>
+          </form>
+        {% elif user == equipment.owner %}
+          <a href="{% url 'marketplace:edit_equipment' pk=equipment.pk %}" class="btn btn-primary" style="width:100%;">Edit Your Listing</a>
+        {% else %}
+          <div class="alert alert-warning" style="margin:0;">This equipment is currently unavailable for booking.</div>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'marketplace:toggle_favourite' pk=equipment.pk %}" class="js-fav-form" style="margin-top:0.65rem;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary {% if is_favourited %}active{% endif %}" style="width:100%;">
+              <span class="js-fav-label">{% if is_favourited %}Saved in Favourites{% else %}Save to Favourites{% endif %}</span>
+            </button>
+          </form>
+        {% endif %}
+      </div>
+
+      <div class="panel" style="margin-top:1.15rem;">
+        <h3 style="margin-top:0;font-size:1.05rem;">Equipment Provider</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.6rem;">
+          <div>
+            <strong><a href="{% url 'accounts:owner_public_profile' username=equipment.owner.username %}">{{ equipment.owner.display_name }}</a></strong>
+            {% if equipment.owner.owner_profile %}
+              <div style="font-size:0.83rem;color:var(--text-muted);">{{ equipment.owner.owner_profile.get_owner_type_display }}</div>
+            {% endif %}
+          </div>
+          {% if equipment.owner.owner_profile.is_verified %}
+            <span class="badge badge-verified">Verified</span>
+          {% endif %}
+        </div>
+        <a href="{% url 'accounts:owner_public_profile' username=equipment.owner.username %}" class="btn btn-secondary btn-sm" style="width:100%;">View Provider Storefront</a>
+
+        {% if user != equipment.owner %}
+          <hr style="border:none;border-top:1px solid var(--border-color);margin:1rem 0;">
+          <h4 style="margin:0 0 0.65rem;font-size:0.96rem;">Contact Equipment Owner</h4>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="owner_inquiry">
+            <div class="form-group"><label>Your Name</label>{{ inquiry_form.name }}</div>
+            <div class="form-group"><label>Email</label>{{ inquiry_form.email }}</div>
+            <div class="form-group"><label>Subject</label>{{ inquiry_form.subject }}</div>
+            <div class="form-group"><label>Message</label>{{ inquiry_form.message }}</div>
+            <button type="submit" class="btn btn-outline-primary btn-sm" style="width:100%;">Send Message to Owner</button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if user.is_authenticated and user != equipment.owner %}
+        <div class="panel" style="margin-top:1.15rem;">
+          <details>
+            <summary style="cursor:pointer;font-weight:600;font-size:0.9rem;color:var(--text-muted);">Report this listing</summary>
+            <form method="post" action="{% url 'marketplace:report_equipment' pk=equipment.pk %}" style="margin-top:0.85rem;">
+              {% csrf_token %}
+              <div class="form-group"><label>Reason</label>{{ report_form.reason }}</div>
+              <div class="form-group"><label>Details</label>{{ report_form.details }}</div>
+              <button type="submit" class="btn btn-danger btn-sm">Submit Report</button>
+            </form>
+          </details>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if related_equipments %}
+    <section style="margin-top:2.5rem;">
+      <h2 style="margin:0 0 1rem;">Similar Equipment in {{ equipment.category.name }}</h2>
+      <div class="equipment-grid">
+        {% for eq in related_equipments %}
+          {% include 'includes/equipment_card.html' with eq=eq %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const mapEl = document.getElementById('detail-map');
+  if (mapEl && window.L) {
+    const lat = parseFloat(mapEl.dataset.lat);
+    const lng = parseFloat(mapEl.dataset.lng);
+    const label = mapEl.dataset.label || 'Public Pickup Area';
+    if (!isNaN(lat) && !isNaN(lng)) {
+      const map = L.map(mapEl).setView([lat, lng], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+      L.circle([lat, lng], { radius: 450, color: '#1d4ed8', fillOpacity: 0.15 }).addTo(map);
+      L.marker([lat, lng]).addTo(map).bindPopup(label).openPopup();
+    }
+  }
+});
+</script>
+{% endblock %}

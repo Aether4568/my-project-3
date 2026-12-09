@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>Platform Administration Dashboard</h1>
+      <p>Moderate listings, verify owners, manage engineering categories, monitor bookings, and review reports.</p>
+    </div>
+    <a href="/django-admin/" class="btn btn-secondary">Django Admin</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="stats-row">
+    <div class="stat-box"><span class="stat-value">{{ stats.total_users }}</span><span class="stat-label">Users ({{ stats.student_count }} Students / {{ stats.owner_count }} Owners)</span></div>
+    <div class="stat-box"><span class="stat-value">{{ stats.pending_listings }}</span><span class="stat-label">Pending Listings</span></div>
+    <div class="stat-box"><span class="stat-value">{{ stats.approved_listings }}</span><span class="stat-label">Approved Listings</span></div>
+    <div class="stat-box"><span class="stat-value">{{ stats.total_bookings }}</span><span class="stat-label">Bookings ({{ stats.active_bookings }} Active)</span></div>
+    <div class="stat-box"><span class="stat-value">{{ stats.open_reports }}</span><span class="stat-label">Open Reports</span></div>
+  </div>
+
+  <div class="tab-bar">
+    <a href="?tab=overview" class="tab-pill {% if active_tab == 'overview' %}active{% endif %}">Overview &amp; Pending ({{ stats.pending_listings }})</a>
+    <a href="?tab=listings" class="tab-pill {% if active_tab == 'listings' %}active{% endif %}">All Listings</a>
+    <a href="?tab=categories" class="tab-pill {% if active_tab == 'categories' %}active{% endif %}">Categories &amp; Subcategories</a>
+    <a href="?tab=owners" class="tab-pill {% if active_tab == 'owners' %}active{% endif %}">Owners</a>
+    <a href="?tab=users" class="tab-pill {% if active_tab == 'users' %}active{% endif %}">Users</a>
+    <a href="?tab=bookings" class="tab-pill {% if active_tab == 'bookings' %}active{% endif %}">Bookings</a>
+    <a href="?tab=reports" class="tab-pill {% if active_tab == 'reports' %}active{% endif %}">Reports ({{ stats.open_reports }})</a>
+    <a href="?tab=reviews" class="tab-pill {% if active_tab == 'reviews' %}active{% endif %}">Reviews</a>
+    <a href="?tab=messages" class="tab-pill {% if active_tab == 'messages' %}active{% endif %}">Contact Messages ({{ stats.unread_contacts }})</a>
+  </div>
+
+  {% if active_tab == 'overview' or active_tab == 'listings' %}
+    <div class="panel" style="margin-bottom:1.5rem;">
+      <h2 style="margin-top:0;font-size:1.2rem;">Pending Listing Approvals</h2>
+      {% if pending_equipments %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Equipment</th><th>Owner</th><th>Category</th><th>Daily Rate</th><th>Moderate</th></tr>
+            </thead>
+            <tbody>
+              {% for eq in pending_equipments %}
+                <tr>
+                  <td>
+                    <strong><a href="{% url 'marketplace:equipment_detail' slug=eq.slug %}">{{ eq.name }}</a></strong>
+                    <div style="font-size:0.8rem;color:var(--text-muted);">{{ eq.location.short_location }}</div>
+                  </td>
+                  <td>{{ eq.owner.display_name }}</td>
+                  <td>{{ eq.category.name }}</td>
+                  <td>₹{{ eq.pricing.daily_price }}</td>
+                  <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                    <form method="post" action="{% url 'dashboard:admin_moderate_equipment' pk=eq.pk %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="approve">
+                      <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                    </form>
+                    <form method="post" action="{% url 'dashboard:admin_moderate_equipment' pk=eq.pk %}" style="display:flex;gap:0.25rem;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="reject">
+                      <input type="text" name="reason" placeholder="Rejection reason" style="padding:0.25rem 0.45rem;border:1px solid var(--border-strong);border-radius:4px;font-size:0.78rem;">
+                      <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color:var(--text-muted);margin:0;">All listings have been reviewed.</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-top:0;font-size:1.2rem;">Recent Marketplace Listings</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Title</th><th>Owner</th><th>Approval</th><th>Availability</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for eq in all_equipments %}
+              <tr>
+                <td><a href="{% url 'marketplace:equipment_detail' slug=eq.slug %}">{{ eq.name }}</a> {% if eq.is_demo_data %}<span class="badge badge-demo">Demo</span>{% endif %}</td>
+                <td>{{ eq.owner.username }}</td>
+                <td><span class="badge badge-{{ eq.approval_status }}">{{ eq.get_approval_status_display }}</span></td>
+                <td><span class="badge badge-{{ eq.availability_status }}">{{ eq.get_availability_status_display }}</span></td>
+                <td style="display:flex;gap:0.35rem;">
+                  <form method="post" action="{% url 'dashboard:admin_moderate_equipment' pk=eq.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="approve">
+                    <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                  </form>
+                  <form method="post" action="{% url 'dashboard:admin_moderate_equipment' pk=eq.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reject">
+                    <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% elif active_tab == 'categories' %}
+    <div class="form-grid" style="margin-bottom:1.5rem;">
+      <form method="post" action="{% url 'dashboard:admin_add_category' %}" class="panel">
+        {% csrf_token %}
+        <h3 style="margin-top:0;">Add Engineering Category</h3>
+        <div class="form-group"><label>Name</label>{{ category_form.name }}</div>
+        <div class="form-group"><label>Department Code</label>{{ category_form.department_code }}</div>
+        <div class="form-group"><label>Icon Key (cpu, terminal, cog, compass, pen)</label>{{ category_form.icon }}</div>
+        <div class="form-group"><label>Description</label>{{ category_form.description }}</div>
+        <div class="form-group"><label>Order</label>{{ category_form.display_order }}</div>
+        <button type="submit" class="btn btn-primary">Add Category</button>
+      </form>
+
+      <form method="post" action="{% url 'dashboard:admin_add_subcategory' %}" class="panel">
+        {% csrf_token %}
+        <h3 style="margin-top:0;">Add Subcategory</h3>
+        <div class="form-group"><label>Parent Category</label>{{ subcategory_form.category }}</div>
+        <div class="form-group"><label>Subcategory Name</label>{{ subcategory_form.name }}</div>
+        <div class="form-group"><label>Group Label (e.g., Sensors, Components)</label>{{ subcategory_form.group_label }}</div>
+        <div class="form-group"><label>Description</label>{{ subcategory_form.description }}</div>
+        <div class="form-group"><label>Order</label>{{ subcategory_form.display_order }}</div>
+        <button type="submit" class="btn btn-primary">Add Subcategory</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-top:0;">Existing Categories &amp; Subcategories</h3>
+      {% for cat in categories %}
+        <div style="border-bottom:1px solid var(--border-color);padding:0.75rem 0;">
+          <strong>{{ cat.name }}</strong> ({{ cat.subcategories.count }} subcategories)
+        </div>
+      {% endfor %}
+    </div>
+  {% elif active_tab == 'owners' %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Provider</th><th>Type</th><th>City</th><th>Rating</th><th>Verified</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for op in owners_list %}
+            <tr>
+              <td><a href="{% url 'accounts:owner_public_profile' username=op.user.username %}">{{ op.business_or_display_name }}</a></td>
+              <td>{{ op.get_owner_type_display }}</td>
+              <td>{{ op.city }}, {{ op.state }}</td>
+              <td>★ {{ op.average_rating }} ({{ op.total_reviews }})</td>
+              <td>{% if op.is_verified %}<span class="badge badge-verified">Verified</span>{% else %}Unverified{% endif %}</td>
+              <td>
+                <form method="post" action="{% url 'dashboard:admin_toggle_verified' pk=op.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-secondary btn-sm">{% if op.is_verified %}Revoke Verify{% else %}Verify Owner{% endif %}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif active_tab == 'users' %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for u in users_list %}
+            <tr>
+              <td>{{ u.username }}</td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.get_role_display }}</td>
+              <td>{% if u.is_suspended %}<span class="badge badge-rejected">Suspended</span>{% else %}<span class="badge badge-completed">Active</span>{% endif %}</td>
+              <td>
+                {% if u != request.user %}
+                  <form method="post" action="{% url 'dashboard:admin_toggle_suspension' pk=u.pk %}" style="display:flex;gap:0.35rem;">
+                    {% csrf_token %}
+                    {% if u.is_suspended %}
+                      <input type="hidden" name="action" value="unsuspend">
+                      <button type="submit" class="btn btn-success btn-sm">Reactivate</button>
+                    {% else %}
+                      <input type="hidden" name="action" value="suspend">
+                      <input type="text" name="reason" placeholder="Reason" style="padding:0.25rem;border:1px solid var(--border-strong);border-radius:4px;font-size:0.78rem;">
+                      <button type="submit" class="btn btn-danger btn-sm">Suspend</button>
+                    {% endif %}
+                  </form>
+                {% else %}
+                  <span style="font-size:0.8rem;color:var(--text-muted);">Current Admin</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif active_tab == 'bookings' %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Ref</th><th>Equipment</th><th>Renter</th><th>Owner</th><th>Dates</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td>{{ b.booking_reference }}</td>
+              <td>{{ b.equipment.name }}</td>
+              <td>{{ b.renter.username }}</td>
+              <td>{{ b.owner.username }}</td>
+              <td>{{ b.start_date|date:"M d" }} – {{ b.end_date|date:"M d" }}</td>
+              <td>₹{{ b.rental_subtotal }}</td>
+              <td><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif active_tab == 'reports' %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Listing</th><th>Reporter</th><th>Reason &amp; Details</th><th>Status</th><th>Resolve</th></tr></thead>
+        <tbody>
+          {% for rep in reports %}
+            <tr>
+              <td><a href="{% url 'marketplace:equipment_detail' slug=rep.equipment.slug %}">{{ rep.equipment.name }}</a></td>
+              <td>{{ rep.reporter.username }}</td>
+              <td><strong>{{ rep.get_reason_display }}</strong><div style="font-size:0.82rem;color:var(--text-muted);">{{ rep.details }}</div></td>
+              <td>{{ rep.get_status_display }}</td>
+              <td>
+                <form method="post" action="{% url 'dashboard:admin_resolve_report' pk=rep.pk %}" style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                  {% csrf_token %}
+                  <select name="status" style="padding:0.25rem;border:1px solid var(--border-strong);border-radius:4px;font-size:0.8rem;">
+                    <option value="under_review" {% if rep.status == 'under_review' %}selected{% endif %}>Under Review</option>
+                    <option value="resolved" {% if rep.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                    <option value="dismissed" {% if rep.status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5">No reports submitted.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif active_tab == 'reviews' %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Equipment</th><th>Reviewer</th><th>Rating &amp; Comment</th><th>Visibility</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for rev in reviews %}
+            <tr>
+              <td>{{ rev.equipment.name }}</td>
+              <td>{{ rev.reviewer.username }}</td>
+              <td><strong>★ {{ rev.rating }} — {{ rev.title }}</strong><div style="font-size:0.82rem;color:var(--text-muted);">{{ rev.comment }}</div></td>
+              <td>{% if rev.is_visible %}Visible{% else %}Hidden{% endif %}</td>
+              <td>
+                <form method="post" action="{% url 'dashboard:admin_toggle_review' pk=rev.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-secondary btn-sm">{% if rev.is_visible %}Hide{% else %}Restore{% endif %}</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5">No reviews yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif active_tab == 'messages' %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>From</th><th>Subject &amp; Message</th><th>Received</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for m in contact_messages %}
+            <tr>
+              <td>{{ m.name }}<div style="font-size:0.8rem;color:var(--text-muted);">{{ m.email }}</div></td>
+              <td><strong>{{ m.subject }}</strong><div style="font-size:0.84rem;color:var(--text-secondary);">{{ m.message }}</div></td>
+              <td>{{ m.created_at|date:"M d, Y" }}</td>
+              <td>
+                {% if not m.is_read %}
+                  <form method="post" action="{% url 'dashboard:admin_mark_contact_read' pk=m.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">Mark Read</button>
+                  </form>
+                {% else %}
+                  <span style="color:var(--text-muted);font-size:0.82rem;">Read</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">No contact messages yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

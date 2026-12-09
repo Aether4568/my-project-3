@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}My Favourites — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Saved Favourites</h1>
+    <p>Equipment you bookmarked for upcoming labs, hackathons, and engineering projects.</p>
+  </div>
+</div>
+
+<div class="container">
+  {% if favourites %}
+    <div class="equipment-grid">
+      {% for fav in favourites %}
+        <article class="equipment-card">
+          <div class="eq-card-media">
+            <a href="{% url 'marketplace:equipment_detail' slug=fav.equipment.slug %}">
+              {% if fav.equipment.primary_image %}
+                <img src="{{ fav.equipment.primary_image.image.url }}" alt="{{ fav.equipment.name }}">
+              {% endif %}
+            </a>
+            <div class="eq-card-badges">
+              <span class="badge badge-{{ fav.equipment.availability_status }}">{{ fav.equipment.get_availability_status_display }}</span>
+            </div>
+          </div>
+          <div class="eq-card-body">
+            <div class="eq-card-category">{{ fav.equipment.category.name }}</div>
+            <h3 class="eq-card-title">
+              <a href="{% url 'marketplace:equipment_detail' slug=fav.equipment.slug %}">{{ fav.equipment.name }}</a>
+            </h3>
+            <div class="eq-card-meta">
+              <span>Provider: {{ fav.equipment.owner.display_name }}</span>
+              {% if fav.equipment.location %}<span>{{ fav.equipment.location.short_location }}</span>{% endif %}
+            </div>
+            <div class="eq-card-pricing">
+              <span class="price-main">₹{{ fav.equipment.pricing.daily_price }} <span class="price-unit">/ day</span></span>
+            </div>
+          </div>
+          <div class="eq-card-footer">
+            <a href="{% url 'marketplace:equipment_detail' slug=fav.equipment.slug %}" class="btn btn-primary btn-sm">View</a>
+            <form method="post" action="{% url 'marketplace:toggle_favourite' pk=fav.equipment.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-secondary btn-sm">Remove</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No saved equipment yet</h3>
+      <p>Click the heart icon on any equipment card to save it here for quick comparison.</p>
+      <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-primary">Explore Marketplace</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

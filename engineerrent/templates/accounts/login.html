@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Log In — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="container auth-wrapper">
+  <div class="panel">
+    <h1 style="margin:0 0 0.35rem;">Welcome Back</h1>
+    <p style="margin:0 0 1.35rem;color:var(--text-muted);">
+      Sign in to manage your engineering rentals, bookings, and equipment listings.
+    </p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="{{ form.identifier.id_for_label }}">Username or Email</label>
+        {{ form.identifier }}
+        {% if form.identifier.errors %}<ul class="form-errors">{{ form.identifier.errors }}</ul>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {% if form.password.errors %}<ul class="form-errors">{{ form.password.errors }}</ul>{% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:0.4rem;">Log In</button>
+    </form>
+
+    <p style="text-align:center;margin:1.25rem 0 0;color:var(--text-muted);font-size:0.9rem;">
+      New to EngineerRent? <a href="{% url 'accounts:register' %}">Create an account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

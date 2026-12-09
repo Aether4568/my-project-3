@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="hero-eyebrow">Hyperlocal Engineering Rental Marketplace</span>
+      <h1>Everything You Need to Build Your Next Engineering Project.</h1>
+      <p class="hero-subtitle">
+        Discover and rent engineering tools, components, and laboratory equipment from students, college workshops, and trusted providers near you.
+      </p>
+
+      <form action="{% url 'marketplace:marketplace_list' %}" method="get" class="hero-search-box">
+        <input type="text" name="q" placeholder="Search Arduino, oscilloscope, total station, vernier caliper...">
+        <select name="city" aria-label="Select city">
+          <option value="">All Locations</option>
+          {% for c in available_cities %}
+            <option value="{{ c }}" {% if selected_city == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Search</button>
+      </form>
+
+      <div class="hero-cta-row">
+        <a href="{% url 'marketplace:category_list' %}" class="btn btn-outline-primary">Explore Categories</a>
+        <a href="{% url 'marketplace:nearby_equipment' %}" class="btn btn-secondary">Find Nearby Rentals</a>
+      </div>
+    </div>
+
+    <div class="hero-stats-card">
+      <div class="stat-box">
+        <span class="stat-value">{{ stats.equipment_count }}</span>
+        <span class="stat-label">Approved Listings</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value">{{ stats.owner_count }}</span>
+        <span class="stat-label">Verified &amp; Local Providers</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value">{{ stats.city_count }}</span>
+        <span class="stat-label">Engineering Hub Cities</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value">{{ stats.completed_rentals }}</span>
+        <span class="stat-label">Completed Rentals</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Engineering Departments &amp; Categories</h2>
+        <p>Browse specialized hardware, lab instruments, and project kits across every discipline.</p>
+      </div>
+      <a href="{% url 'marketplace:category_list' %}" class="btn btn-secondary btn-sm">View All Categories</a>
+    </div>
+
+    <div class="category-grid">
+      {% for cat in categories %}
+        <a href="{% url 'marketplace:category_detail' slug=cat.slug %}" class="category-card">
+          <div class="category-icon-wrap">
+            {% include 'includes/category_icon.html' with icon=cat.icon %}
+          </div>
+          <h3>{{ cat.name }}</h3>
+          <p>{{ cat.description|truncatewords:14 }}</p>
+          <span class="category-meta">{{ cat.listing_count }} listing(s) &rarr;</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-surface">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Popular Equipment</h2>
+        <p>Top-rated tools and kits trusted by engineering students for labs and capstone projects.</p>
+      </div>
+      <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-secondary btn-sm">Explore Marketplace</a>
+    </div>
+
+    {% if popular_equipment %}
+      <div class="equipment-grid">
+        {% for eq in popular_equipment %}
+          {% include 'includes/equipment_card.html' with eq=eq %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No equipment listed yet</h3>
+        <p>Be the first student, lab, or shop to list engineering gear for your campus community.</p>
+        <a href="{% url 'accounts:register' %}?role=owner" class="btn btn-primary">List Equipment</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Nearby Rentals{% if selected_city %} in {{ selected_city }}{% endif %}</h2>
+        <p>Pick up locally near your campus or city without shipping delays.</p>
+      </div>
+      <a href="{% url 'marketplace:nearby_equipment' %}" class="btn btn-outline-primary btn-sm">Open Location Map &amp; Filters</a>
+    </div>
+
+    <div class="equipment-grid">
+      {% for eq in nearby_equipment %}
+        {% include 'includes/equipment_card.html' with eq=eq %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-surface" id="how-it-works">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>How EngineerRent Works</h2>
+        <p>Three simple steps from project idea to hands-on building.</p>
+      </div>
+      <a href="{% url 'marketplace:how_it_works' %}" class="btn btn-secondary btn-sm">Full Guide</a>
+    </div>
+
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <h3>Search</h3>
+        <p style="color:var(--text-muted);margin:0;">
+          Search by component, brand, or engineering department and filter by city, PIN code, or distance radius.
+        </p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <h3>Rent</h3>
+        <p style="color:var(--text-muted);margin:0;">
+          Pick your dates, review daily/weekly/monthly pricing and refundable deposit, and send a booking request. Pay offline on pickup.
+        </p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <h3>Build</h3>
+        <p style="color:var(--text-muted);margin:0;">
+          Collect equipment at the public campus or shop pickup point, complete your prototype, return on time, and leave a review.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="owner-cta-banner">
+      <div>
+        <h2>Become an Equipment Owner</h2>
+        <p>
+          Have an oscilloscope, Arduino kit, 3D printer, or surveying gear sitting idle? Share it with students nearby, set your own rates &amp; security deposit, and earn from unused tools.
+        </p>
+      </div>
+      <div>
+        {% if user.is_authenticated and user.is_owner %}
+          <a href="{% url 'marketplace:add_equipment' %}" class="btn btn-primary btn-lg">+ Add Your Equipment</a>
+        {% elif user.is_authenticated %}
+          <a href="{% url 'accounts:profile' %}" class="btn btn-primary btn-lg">Activate Owner Profile</a>
+        {% else %}
+          <a href="{% url 'accounts:register' %}?role=owner" class="btn btn-primary btn-lg">Register as Owner / Shop</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

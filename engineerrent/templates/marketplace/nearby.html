@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Nearby Engineering Equipment — EngineerRent{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Find Nearby Engineering Equipment</h1>
+    <p>Select your state, city, locality, or PIN code — or optionally share your browser location to calculate distance.</p>
+  </div>
+</div>
+
+<div class="container">
+  <form method="get" class="panel" style="margin-bottom:1.5rem;">
+    <input type="hidden" id="filter-lat" name="lat" value="{{ filters.lat }}">
+    <input type="hidden" id="filter-lng" name="lng" value="{{ filters.lng }}">
+    <input type="hidden" id="filter-sort" name="sort" value="nearest">
+
+    <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));">
+      <div class="form-group">
+        <label>State</label>
+        <input type="text" name="state" value="{{ filters.state }}" placeholder="e.g., Karnataka">
+      </div>
+      <div class="form-group">
+        <label>District</label>
+        <input type="text" name="district" value="{{ filters.district }}" placeholder="e.g., Bengaluru Urban">
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" name="city" value="{{ filters.city }}" placeholder="e.g., Bengaluru">
+      </div>
+      <div class="form-group">
+        <label>Locality</label>
+        <input type="text" name="locality" value="{{ filters.locality }}" placeholder="e.g., Koramangala">
+      </div>
+      <div class="form-group">
+        <label>PIN Code</label>
+        <input type="text" name="pin_code" value="{{ filters.pin_code }}" placeholder="e.g., 560034">
+      </div>
+      <div class="form-group">
+        <label>Max Distance</label>
+        <select name="distance">
+          <option value="">Any Distance</option>
+          <option value="5" {% if filters.distance == '5' %}selected{% endif %}>Within 5 km</option>
+          <option value="10" {% if filters.distance == '10' %}selected{% endif %}>Within 10 km</option>
+          <option value="25" {% if filters.distance == '25' %}selected{% endif %}>Within 25 km</option>
+          <option value="50" {% if filters.distance == '50' %}selected{% endif %}>Within 50 km</option>
+          <option value="100" {% if filters.distance == '100' %}selected{% endif %}>Within 100 km</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.slug }}" {% if filters.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;">
+      <button type="submit" class="btn btn-primary">Search Nearby</button>
+      <button type="button" id="use-geolocation-btn" class="btn btn-outline-primary">Share Browser Location (Optional)</button>
+      <a href="{% url 'marketplace:nearby_equipment' %}" class="btn btn-secondary">Reset</a>
+      <span id="geolocation-status" style="font-size:0.84rem;color:var(--text-muted);">
+        {% if ref_label %}Calculating distances from: <strong>{{ ref_label }}</strong>{% else %}Works with or without browser location permission.{% endif %}
+      </span>
+    </div>
+  </form>
+
+  <div class="panel" style="margin-bottom:1.5rem;padding:0.9rem;">
+    <div id="nearby-map" class="map-box" style="height:360px;"></div>
+    <p style="font-size:0.78rem;color:var(--text-muted);margin:0.5rem 0 0;">
+      Interactive OpenStreetMap showing public pickup zones only. Private residential addresses are protected.
+    </p>
+  </div>
+
+  <h2 style="margin:0 0 1rem;">Nearby Listings ({{ total_results }})</h2>
+  {% if page_obj.object_list %}
+    <div class="equipment-grid">
+      {% for eq in page_obj %}
+        {% include 'includes/equipment_card.html' with eq=eq %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No equipment found in that radius</h3>
+      <p>Increase your distance radius or clear the city/PIN filter to discover more listings.</p>
+      <a href="{% url 'marketplace:nearby_equipment' %}" class="btn btn-primary">Show All Locations</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const mapEl = document.getElementById('nearby-map');
+  const markers = {{ map_markers_json|safe }};
+  if (!mapEl) return;
+
+  if (!window.L) {
+    mapEl.innerHTML = '<div style="height:100%;display:grid;place-items:center;padding:1rem;color:var(--text-muted);">Map tiles unavailable offline. Use the location results list below.</div>';
+    return;
+  }
+
+  const defaultLat = {{ ref_lat|default:"20.5937" }};
+  const defaultLng = {{ ref_lng|default:"78.9629" }};
+  const zoom = {% if ref_lat %}12{% else %}5{% endif %};
+
+  const map = L.map(mapEl).setView([defaultLat, defaultLng], zoom);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const bounds = [];
+  markers.forEach((m) => {
+    const marker = L.marker([m.lat, m.lng]).addTo(map);
+    const dist = m.distance_km !== null ? `<br><strong>${m.distance_km} km away</strong>` : '';
+    marker.bindPopup(
+      `<strong><a href="${m.url}">${m.name}</a></strong><br>${m.pickup} (${m.city})<br>₹${m.daily_price}/day · ${m.status}${dist}`
+    );
+    bounds.push([m.lat, m.lng]);
+  });
+
+  if (bounds.length > 0 && !{% if ref_lat %}true{% else %}false{% endif %}) {
+    map.fitBounds(bounds, { padding: [30, 30] });
+  }
+});
+</script>
+{% endblock %}

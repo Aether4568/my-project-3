@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}How It Works — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>How EngineerRent Works</h1>
+    <p>A transparent hyperlocal rental workflow built for students, workshops, and equipment owners.</p>
+  </div>
+</div>
+
+<div class="container" style="display:grid;gap:1.5rem;">
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-number">1</div>
+      <h3>Search &amp; Compare</h3>
+      <p style="color:var(--text-muted);margin:0;">Filter across Electronics, Electrical, Computer, Mechanical, Civil, and Drawing departments by price, condition, and distance.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-number">2</div>
+      <h3>Request &amp; Reserve</h3>
+      <p style="color:var(--text-muted);margin:0;">Pick start and return dates. Our system prevents overlapping double-bookings and shows the rental fee and refundable deposit separately.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-number">3</div>
+      <h3>Pickup, Build &amp; Return</h3>
+      <p style="color:var(--text-muted);margin:0;">Meet at the public pickup location, inspect the gear, settle offline cash/UPI or lab requisition on pickup, build your project, and return to receive your deposit.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0;">Ready to Get Started?</h2>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-primary">Explore Equipment</a>
+      <a href="{% url 'accounts:register' %}?role=owner" class="btn btn-outline-primary">List Your Equipment</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

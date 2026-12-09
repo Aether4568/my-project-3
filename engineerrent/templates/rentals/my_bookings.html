@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}My Rental Bookings — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>My Rental Bookings</h1>
+      <p>Track rental requests, pickup details, active rentals, returns, and reviews.</p>
+    </div>
+    <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-primary">Rent More Equipment</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tab-bar">
+    <a href="{% url 'rentals:my_bookings' %}" class="tab-pill {% if not status_filter %}active{% endif %}">All</a>
+    {% for val, label in status_choices %}
+      <a href="?status={{ val }}" class="tab-pill {% if status_filter == val %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if bookings %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Equipment &amp; Provider</th>
+            <th>Dates &amp; Qty</th>
+            <th>Cost &amp; Deposit</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td>
+                <strong>{{ b.booking_reference }}</strong>
+                <div style="font-size:0.78rem;color:var(--text-muted);">{{ b.created_at|date:"M d, Y" }}</div>
+              </td>
+              <td>
+                <strong><a href="{% url 'marketplace:equipment_detail' slug=b.equipment.slug %}">{{ b.equipment.name }}</a></strong>
+                <div style="font-size:0.82rem;color:var(--text-muted);">
+                  Owner: <a href="{% url 'accounts:owner_public_profile' username=b.owner.username %}">{{ b.owner.display_name }}</a>
+                </div>
+                {% if b.equipment.location %}
+                  <div style="font-size:0.78rem;color:var(--text-muted);">
+                    Pickup: {{ b.equipment.location.public_pickup_location }} ({{ b.equipment.location.short_location }})
+                  </div>
+                {% endif %}
+                {% if b.rejection_reason %}
+                  <div style="font-size:0.78rem;color:var(--danger);">Note: {{ b.rejection_reason }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <div>{{ b.start_date|date:"M d" }} &ndash; {{ b.end_date|date:"M d, Y" }}</div>
+                <div style="font-size:0.8rem;color:var(--text-muted);">{{ b.duration_days }} day(s) · {{ b.quantity }} unit(s)</div>
+              </td>
+              <td>
+                <div><strong>Rent: ₹{{ b.rental_subtotal }}</strong></div>
+                <div style="font-size:0.8rem;color:var(--text-muted);">Deposit: ₹{{ b.security_deposit }}</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);">{{ b.get_payment_method_display }}</div>
+              </td>
+              <td>
+                <span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span>
+                <div style="font-size:0.76rem;color:var(--text-muted);margin-top:0.25rem;">{{ b.get_payment_status_display }}</div>
+              </td>
+              <td>
+                <div style="display:flex;flex-direction:column;gap:0.4rem;">
+                  {% if b.can_cancel_by_renter %}
+                    <form method="post" action="{% url 'rentals:cancel_booking' pk=b.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-sm">Cancel Booking</button>
+                    </form>
+                  {% endif %}
+                  {% if b.status == 'active' %}
+                    <form method="post" action="{% url 'rentals:request_return' pk=b.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-outline-primary btn-sm">Request Return</button>
+                    </form>
+                  {% endif %}
+                  {% if b.can_review %}
+                    <a href="{% url 'rentals:submit_review' pk=b.pk %}" class="btn btn-success btn-sm">Write Review</a>
+                  {% elif b.review %}
+                    <span class="rating-pill">Reviewed ★ {{ b.review.rating }}</span>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No rental bookings found</h3>
+      <p>Find engineering tools and microcontrollers near your campus to submit your first rental request.</p>
+      <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-primary">Explore Equipment</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

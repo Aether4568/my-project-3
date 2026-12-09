@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Rental Request Management — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>Rental Request Management</h1>
+      <p>Approve or decline incoming requests, confirm equipment handover, and verify returns.</p>
+    </div>
+    <a href="{% url 'dashboard:owner' %}" class="btn btn-secondary">Owner Dashboard</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tab-bar">
+    <a href="{% url 'rentals:owner_requests' %}" class="tab-pill {% if not status_filter %}active{% endif %}">All Requests</a>
+    {% for val, label in status_choices %}
+      <a href="?status={{ val }}" class="tab-pill {% if status_filter == val %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if bookings %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>Equipment &amp; Renter</th>
+            <th>Rental Dates</th>
+            <th>Payable at Pickup</th>
+            <th>Status</th>
+            <th>Manage Workflow</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td>
+                <strong>{{ b.booking_reference }}</strong>
+                <div style="font-size:0.78rem;color:var(--text-muted);">{{ b.created_at|date:"M d" }}</div>
+              </td>
+              <td>
+                <strong>{{ b.equipment.name }}</strong>
+                <div style="font-size:0.82rem;color:var(--text-muted);">
+                  Renter: <strong>{{ b.renter.display_name }}</strong> ({{ b.renter.email }})
+                </div>
+                {% if b.project_purpose %}
+                  <div style="font-size:0.78rem;color:var(--text-secondary);">Purpose: {{ b.project_purpose }}</div>
+                {% endif %}
+                {% if b.pickup_notes %}
+                  <div style="font-size:0.78rem;color:var(--text-muted);">Note: "{{ b.pickup_notes }}"</div>
+                {% endif %}
+              </td>
+              <td>
+                <div>{{ b.start_date|date:"M d" }} &ndash; {{ b.end_date|date:"M d, Y" }}</div>
+                <div style="font-size:0.8rem;color:var(--text-muted);">{{ b.duration_days }} day(s) · {{ b.quantity }} unit(s)</div>
+              </td>
+              <td>
+                <div><strong>Rent: ₹{{ b.rental_subtotal }}</strong></div>
+                <div style="font-size:0.8rem;color:var(--text-muted);">Deposit: ₹{{ b.security_deposit }}</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);">Total: ₹{{ b.total_payable_on_pickup }}</div>
+              </td>
+              <td>
+                <span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span>
+                <div style="font-size:0.76rem;color:var(--text-muted);margin-top:0.25rem;">{{ b.get_payment_status_display }}</div>
+              </td>
+              <td>
+                <div style="display:flex;flex-direction:column;gap:0.4rem;">
+                  {% if b.status == 'pending' %}
+                    <form method="post" action="{% url 'rentals:owner_booking_action' pk=b.pk %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="approve">
+                      <button type="submit" class="btn btn-success btn-sm" style="width:100%;">Approve Request</button>
+                    </form>
+                    <form method="post" action="{% url 'rentals:owner_booking_action' pk=b.pk %}" style="display:flex;gap:0.25rem;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="reject">
+                      <input type="text" name="note" placeholder="Reason (optional)" style="padding:0.25rem 0.45rem;border:1px solid var(--border-strong);border-radius:4px;font-size:0.78rem;width:110px;">
+                      <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                    </form>
+                  {% elif b.status == 'approved' %}
+                    <form method="post" action="{% url 'rentals:owner_booking_action' pk=b.pk %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="handover">
+                      <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Confirm Handover (Active)</button>
+                    </form>
+                  {% elif b.status == 'active' or b.status == 'return_requested' %}
+                    <form method="post" action="{% url 'rentals:owner_booking_action' pk=b.pk %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="confirm_return">
+                      <button type="submit" class="btn btn-success btn-sm" style="width:100%;">Confirm Return &amp; Refund Deposit</button>
+                    </form>
+                  {% else %}
+                    <span style="font-size:0.8rem;color:var(--text-muted);">No pending action</span>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No rental requests yet</h3>
+      <p>Incoming student requests for your equipment will appear here.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

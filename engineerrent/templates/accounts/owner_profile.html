@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ owner_profile.business_or_display_name }} — Owner Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+          <h1 style="margin:0;">{{ owner_profile.business_or_display_name }}</h1>
+          <span class="badge badge-reserved">{{ owner_profile.get_owner_type_display }}</span>
+          {% if owner_profile.is_verified %}
+            <span class="badge badge-verified">Verified Provider</span>
+          {% endif %}
+        </div>
+        <p style="margin-top:0.4rem;">
+          {% if owner_profile.college_or_institution %}{{ owner_profile.college_or_institution }} · {% endif %}
+          {{ owner_profile.locality }}{% if owner_profile.city %}, {{ owner_profile.city }}{% endif %}{% if owner_profile.state %}, {{ owner_profile.state }}{% endif %}
+          {% if owner_profile.pin_code %} ({{ owner_profile.pin_code }}){% endif %}
+        </p>
+      </div>
+      <div class="panel" style="padding:0.85rem 1.2rem;text-align:right;">
+        <div style="font-size:1.3rem;font-weight:800;color:var(--text-navy);">
+          {% if owner_profile.total_reviews > 0 %}★ {{ owner_profile.average_rating }}{% else %}New Provider{% endif %}
+        </div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">{{ owner_profile.total_reviews }} review(s) · {{ listings|length }} active listing(s)</div>
+      </div>
+    </div>
+    {% if owner_profile.description or owner_profile.public_pickup_location %}
+      <div style="margin-top:1rem;font-size:0.94rem;color:var(--text-secondary);">
+        {% if owner_profile.description %}<p style="margin:0 0 0.4rem;">{{ owner_profile.description }}</p>{% endif %}
+        {% if owner_profile.public_pickup_location %}
+          <p style="margin:0;"><strong>Public Pickup Area:</strong> {{ owner_profile.public_pickup_location }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="container">
+  <h2 style="margin:0 0 1rem;">Available Equipment from {{ owner_profile.business_or_display_name }}</h2>
+  {% if listings %}
+    <div class="equipment-grid">
+      {% for eq in listings %}
+        {% include 'includes/equipment_card.html' with eq=eq %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No approved listings right now</h3>
+      <p>Check back later or explore other providers nearby.</p>
+    </div>
+  {% endif %}
+
+  <section style="margin-top:2.5rem;">
+    <h2 style="margin:0 0 1rem;">Student Reviews</h2>
+    {% if reviews %}
+      <div style="display:grid;gap:0.9rem;">
+        {% for rev in reviews %}
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+              <strong>{{ rev.title }} — <a href="{% url 'marketplace:equipment_detail' slug=rev.equipment.slug %}">{{ rev.equipment.name }}</a></strong>
+              <span class="rating-pill">★ {{ rev.rating }}/5</span>
+            </div>
+            <p style="margin:0 0 0.4rem;color:var(--text-secondary);">{{ rev.comment }}</p>
+            <span style="font-size:0.8rem;color:var(--text-muted);">By {{ rev.reviewer.display_name }} on {{ rev.created_at|date:"M d, Y" }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--text-muted);">No reviews yet for this provider.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

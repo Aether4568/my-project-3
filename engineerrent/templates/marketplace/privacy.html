@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Privacy Policy — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h1>Privacy Policy</h1>
+    <p>How EngineerRent protects your personal and location privacy.</p>
+  </div>
+</div>
+<div class="container" style="max-width:860px;">
+  <div class="panel">
+    <h2 style="margin-top:0;">1. Public Pickup Points Only</h2>
+    <p>EngineerRent never publishes private home addresses. Equipment owners specify public pickup points such as college gates, lab rooms, or rental shop counters, and maps show approximate pickup zones.</p>
+    <h2>2. Optional Browser Geolocation</h2>
+    <p>Sharing browser GPS coordinates is strictly optional and used only on-demand to compute distance to nearby listings. State, city, locality, and PIN code search works without browser location access.</p>
+    <h2>3. Account Security</h2>
+    <p>Passwords are never stored in plain text and are hashed using Django's cryptographic password hashers.</p>
+  </div>
+</div>
+{% endblock %}

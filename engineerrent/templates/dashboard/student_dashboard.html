@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Dashboard — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>Student Dashboard</h1>
+      <p>Welcome back, {{ user.display_name }}. Manage your project rentals, favourites, and alerts.</p>
+    </div>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+      <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-primary">Explore Equipment</a>
+      <a href="{% url 'marketplace:nearby_equipment' %}" class="btn btn-secondary">Nearby Rentals</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="stats-row">
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.pending }}</span>
+      <span class="stat-label">Pending Requests</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.approved }}</span>
+      <span class="stat-label">Approved (Ready for Pickup)</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.active }}</span>
+      <span class="stat-label">Active Rentals</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.completed }}</span>
+      <span class="stat-label">Completed Rentals</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.favourites }}</span>
+      <span class="stat-label">Saved Favourites</span>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h2 style="margin:0;font-size:1.2rem;">Recent Rental Bookings</h2>
+        <a href="{% url 'rentals:my_bookings' %}" class="btn btn-secondary btn-sm">View All Bookings</a>
+      </div>
+
+      {% if recent_bookings %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Equipment</th>
+                <th>Dates</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in recent_bookings %}
+                <tr>
+                  <td>
+                    <strong><a href="{% url 'marketplace:equipment_detail' slug=b.equipment.slug %}">{{ b.equipment.name }}</a></strong>
+                    <div style="font-size:0.78rem;color:var(--text-muted);">{{ b.booking_reference }} · {{ b.owner.display_name }}</div>
+                  </td>
+                  <td>{{ b.start_date|date:"M d" }} – {{ b.end_date|date:"M d" }}</td>
+                  <td>₹{{ b.rental_subtotal }}</td>
+                  <td><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color:var(--text-muted);">No rental bookings yet. <a href="{% url 'marketplace:marketplace_list' %}">Browse equipment</a> to get started.</p>
+      {% endif %}
+    </div>
+
+    <div style="display:grid;gap:1.25rem;">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+          <h3 style="margin:0;font-size:1.05rem;">Recent Notifications</h3>
+          <a href="{% url 'notifications:list' %}" style="font-size:0.85rem;">All alerts</a>
+        </div>
+        {% if notifications %}
+          <ul style="list-style:none;padding:0;margin:0;display:grid;gap:0.65rem;">
+            {% for n in notifications %}
+              <li style="border-bottom:1px solid var(--border-color);padding-bottom:0.55rem;font-size:0.87rem;">
+                <strong>{{ n.title }}</strong>
+                <div style="color:var(--text-muted);font-size:0.8rem;">{{ n.message|truncatewords:16 }}</div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="color:var(--text-muted);margin:0;font-size:0.88rem;">No notifications yet.</p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+          <h3 style="margin:0;font-size:1.05rem;">Saved Favourites</h3>
+          <a href="{% url 'marketplace:favourites' %}" style="font-size:0.85rem;">See all</a>
+        </div>
+        {% if favourites %}
+          <ul style="list-style:none;padding:0;margin:0;display:grid;gap:0.65rem;">
+            {% for fav in favourites %}
+              <li style="display:flex;justify-content:space-between;align-items:center;font-size:0.88rem;">
+                <a href="{% url 'marketplace:equipment_detail' slug=fav.equipment.slug %}">{{ fav.equipment.name }}</a>
+                <strong>₹{{ fav.equipment.pricing.daily_price }}/day</strong>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="color:var(--text-muted);margin:0;font-size:0.88rem;">Save equipment while browsing to compare prices here.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

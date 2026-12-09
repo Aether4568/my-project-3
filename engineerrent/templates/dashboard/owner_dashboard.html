@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Owner Dashboard — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h1>Owner &amp; Provider Dashboard</h1>
+      <p>
+        {{ owner_profile.business_or_display_name|default:user.display_name }}
+        {% if owner_profile and owner_profile.is_verified %}<span class="badge badge-verified">Verified Provider</span>{% endif %}
+      </p>
+    </div>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+      <a href="{% url 'marketplace:add_equipment' %}" class="btn btn-primary">+ Add Equipment</a>
+      <a href="{% url 'marketplace:manage_listings' %}" class="btn btn-secondary">Manage Listings</a>
+      <a href="{% url 'rentals:owner_requests' %}" class="btn btn-outline-primary">All Requests</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="stats-row">
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.total_listings }}</span>
+      <span class="stat-label">Total Listings ({{ stats.approved_listings }} Live)</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.pending_requests }}</span>
+      <span class="stat-label">Pending Requests</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.active_rentals }}</span>
+      <span class="stat-label">Approved / Active Rentals</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">{{ stats.completed_rentals }}</span>
+      <span class="stat-label">Completed Rentals</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">₹{{ stats.completed_revenue }}</span>
+      <span class="stat-label">Completed Offline Earnings</span>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div style="display:grid;gap:1.25rem;">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+          <h2 style="margin:0;font-size:1.2rem;">Pending Rental Requests</h2>
+          <a href="{% url 'rentals:owner_requests' %}?status=pending" class="btn btn-secondary btn-sm">Manage All</a>
+        </div>
+        {% if pending_bookings %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Equipment &amp; Student</th>
+                  <th>Dates</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in pending_bookings %}
+                  <tr>
+                    <td>
+                      <strong>{{ b.equipment.name }}</strong>
+                      <div style="font-size:0.8rem;color:var(--text-muted);">{{ b.renter.display_name }} · {{ b.quantity }} unit(s) · ₹{{ b.rental_subtotal }}</div>
+                    </td>
+                    <td>{{ b.start_date|date:"M d" }}–{{ b.end_date|date:"M d" }}</td>
+                    <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                      <form method="post" action="{% url 'rentals:owner_booking_action' pk=b.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="approve">
+                        <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                      </form>
+                      <form method="post" action="{% url 'rentals:owner_booking_action' pk=b.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="reject">
+                        <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted);margin:0;">No pending rental requests right now.</p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h2 style="margin-top:0;font-size:1.2rem;">Active &amp; Scheduled Handovers</h2>
+        {% if active_bookings %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Booking</th>
+                  <th>Status</th>
+                  <th>Next Step</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in active_bookings %}
+                  <tr>
+                    <td>
+                      <strong>{{ b.equipment.name }}</strong> ({{ b.booking_reference }})
+                      <div style="font-size:0.8rem;color:var(--text-muted);">{{ b.renter.display_name }} · {{ b.start_date|date:"M d" }}–{{ b.end_date|date:"M d" }}</div>
+                    </td>
+                    <td><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span></td>
+                    <td>
+                      {% if b.status == 'approved' %}
+                        <form method="post" action="{% url 'rentals:owner_booking_action' pk=b.pk %}">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="handover">
+                          <button type="submit" class="btn btn-primary btn-sm">Handover</button>
+                        </form>
+                      {% else %}
+                        <form method="post" action="{% url 'rentals:owner_booking_action' pk=b.pk %}">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="confirm_return">
+                          <button type="submit" class="btn btn-success btn-sm">Mark Returned</button>
+                        </form>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted);margin:0;">No active handovers at the moment.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="display:grid;gap:1.25rem;">
+      <div class="panel">
+        <h3 style="margin-top:0;font-size:1.05rem;">Student Inquiries</h3>
+        {% if inquiries %}
+          <div style="display:grid;gap:0.75rem;">
+            {% for msg in inquiries %}
+              <div style="border-bottom:1px solid var(--border-color);padding-bottom:0.65rem;font-size:0.86rem;">
+                <strong>{{ msg.subject }}</strong>
+                <div style="color:var(--text-secondary);">{{ msg.message|truncatewords:22 }}</div>
+                <span style="color:var(--text-muted);font-size:0.78rem;">From {{ msg.name }} ({{ msg.email }}) · {{ msg.created_at|date:"M d" }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted);margin:0;font-size:0.88rem;">No inquiries received yet.</p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0;font-size:1.05rem;">Recent Customer Reviews</h3>
+        {% if recent_reviews %}
+          <div style="display:grid;gap:0.75rem;">
+            {% for rev in recent_reviews %}
+              <div style="border-bottom:1px solid var(--border-color);padding-bottom:0.6rem;font-size:0.86rem;">
+                <div style="display:flex;justify-content:space-between;">
+                  <strong>{{ rev.equipment.name }}</strong>
+                  <span class="rating-pill">★ {{ rev.rating }}</span>
+                </div>
+                <div style="color:var(--text-secondary);">{{ rev.title }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted);margin:0;font-size:0.88rem;">No reviews yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

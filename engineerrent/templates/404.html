@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}Page Not Found (404) — EngineerRent{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:4rem 1.25rem;">
+  <div class="empty-state" style="max-width:600px;margin:0 auto;">
+    <span class="badge badge-pending" style="margin-bottom:0.75rem;">Error 404</span>
+    <h1>Page Not Found</h1>
+    <p>The equipment listing or page you requested could not be found or may have been moved.</p>
+    <div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
+      <a href="{% url 'marketplace:home' %}" class="btn btn-primary">Return Home</a>
+      <a href="{% url 'marketplace:marketplace_list' %}" class="btn btn-secondary">Browse Equipment</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
